@@ -1,4 +1,4 @@
-name: Build Unsigned IPA
+name: Build MonOS Beta IPA
 
 on:
   workflow_dispatch:
@@ -10,16 +10,21 @@ jobs:
       - name: Récupérer le code
         uses: actions/checkout@v4
 
-      - name: Compiler et empaqueter le .ipa
+      - name: Installer XcodeGen et générer le projet
         run: |
-          SCHEME=$(xcodebuild -list -json | python3 -c "import sys, json; print(json.load(sys.stdin)['project']['schemes'][0])")
-          xcodebuild -scheme "$SCHEME" -sdk iphoneos -configuration Release CONFIGURATION_BUILD_DIR=build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
-          mkdir -p Payload
-          cp -r build/*.app Payload/
-          zip -r App.ipa Payload
+          brew install xcodegen
+          cd MonOS && xcodegen generate
 
-      - name: Exporter le fichier .ipa
+      - name: Compiler et créer le .ipa
+        run: |
+          cd MonOS
+          xcodebuild -project MonOS.xcodeproj -scheme MonOS -sdk iphoneos -configuration Release CONFIGURATION_BUILD_DIR=build CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO
+          mkdir -p Payload
+          cp -r build/MonOS.app Payload/
+          zip -r ../MonOS-Beta.ipa Payload
+
+      - name: Exporter MonOS-Beta.ipa
         uses: actions/upload-artifact@v4
         with:
-          name: App-IPA
-          path: App.ipa
+          name: MonOS-Beta-IPA
+          path: MonOS-Beta.ipa
